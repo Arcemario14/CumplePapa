@@ -1,0 +1,10 @@
+# Static site: plain HTML + images, no framework or build step required.
+[build]
+  publish = "."
+  command = ""
+
+# The page is CumplePapa.html (there is no index.html), so serve it at the site root.
+[[redirects]]
+  from = "/"
+  to = "/CumplePapa.html"
+  status = 200
