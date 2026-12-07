@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feliz Cumpleaños, Papá | Edición Especial</title>
+
+  <!-- Google Fonts: Playfair Display & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0B0B0C',
+            surface: '#141416',
+            ink: '#EDEDED',
+            muted: '#A1A1AA',
+            gold: '#D4AF37',
+            goldLight: '#E8CC6B',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- GSAP & ScrollTrigger CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Base & Reset */
+    :root {
+      --bg-obsidian: #0B0B0C;
+      --bg-surface: #141416;
+      --text-ink: #EDEDED;
+      --accent-gold: #D4AF37;
+    }
+
+    html, body {
+      background-color: var(--bg-obsidian);
+      color: var(--text-ink);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Grain Texture Overlay (5% opacity, non-interactive) */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Glassmorphism Utility */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Sticky Header Compact & Translucent State */
+    .header-scrolled {
+      height: 64px !important;
+      background: rgba(11, 11, 12, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Text Reveal Mask */
+    .word-mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+      padding-bottom: 0.08em;
+    }
+    .word-inner {
+      display: inline-block;
+      transform: translateY(110%);
+    }
+
+    /* 3D Carousel Scene */
+    .carousel-scene {
+      perspective: 1400px;
+      touch-action: pan-y;
+    }
+    .carousel-ring {
+      position: relative;
+      width: 240px;
+      height: 320px;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    @media (max-width: 640px) {
+      .carousel-ring {
+        width: 190px;
+        height: 260px;
+      }
+    }
+    .carousel-item {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      background: #141416;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      backface-visibility: visible;
+      cursor: pointer;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .carousel-item:hover {
+      border-color: rgba(212, 175, 55, 0.85);
+      box-shadow: 0 24px 60px rgba(212, 175, 55, 0.18);
+    }
+
+    /* Infinite Marquee */
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 32s linear infinite;
+    }
+    .marquee-wrapper:hover .marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Pinned Story 3D Stage */
+    .story-3d-stage {
+      perspective: 1200px;
+    }
+    .story-card-3d {
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+
+    /* Interactive Button Hover & Pressed States */
+    .btn-gold {
+      transition: transform 0.2s ease-out, box-shadow 0.2s ease-out, background-color 0.2s ease-out;
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(212, 175, 55, 0.28);
+    }
+    .btn-gold:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    /* Scrollspy Active Link */
+    .nav-link {
+      position: relative;
+      transition: color 0.2s ease;
+    }
+    .nav-link.active {
+      color: #D4AF37;
+    }
+    .nav-link.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 1.5px;
+      background-color: #D4AF37;
+    }
+
+    /* Lucide Icon Consistent Stroke */
+    svg.lucide {
+      stroke-width: 1.5px;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-ink selection:bg-gold/30 selection:text-ink">
+
+  <!-- Grain Texture Overlay -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- 1. SPLASH SCREEN (1.5s) -->
+  <div id="splash-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-obsidian px-6 text-center">
+    <div id="splash-content" class="opacity-0 scale-95">
+      <p class="text-xs uppercase tracking-[0.35em] text-gold mb-4">Edición Especial</p>
+      <h1 class="font-serif text-4xl sm:text-6xl font-semibold tracking-tight text-ink">
+        Feliz Cumpleaños, Papá
+      </h1>
+      <div class="w-16 h-[1px] bg-gold/60 mx-auto mt-6"></div>
+    </div>
+  </div>
+
+  <!-- Background Audio (Ready for musica.mp3) -->
+  <audio id="bg-music" loop preload="none">
+    <source src="musica.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- 2. STICKY HEADER WITH SCROLLSPY NAV -->
+  <header id="main-header" class="fixed top-0 left-0 right-0 z-50 h-[88px] transition-all duration-300">
+    <div class="max-w-[1440px] mx-auto h-full px-4 sm:px-8 lg:px-16 flex items-center justify-between">
+      <!-- Brand -->
+      <a href="#inicio" class="text-xs sm:text-sm font-medium tracking-[0.22em] text-ink hover:text-gold transition-colors">
+        PAPÁ <span class="text-gold mx-1">&bull;</span> EDICIÓN ESPECIAL
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-8" aria-label="Navegación principal">
+        <a href="#inicio" class="nav-link active text-sm text-ink/80 hover:text-ink" data-section="inicio">Inicio</a>
+        <a href="#galeria-3d" class="nav-link text-sm text-ink/80 hover:text-ink" data-section="galeria-3d">Galería 3D</a>
+        <a href="#nuestra-historia" class="nav-link text-sm text-ink/80 hover:text-ink" data-section="nuestra-historia">Nuestra Historia</a>
+        <a href="#carta" class="nav-link text-sm text-ink/80 hover:text-ink" data-section="carta">Carta</a>
+      </nav>
+
+      <!-- Actions: Music Toggle & Mobile Menu Button -->
+      <div class="flex items-center gap-3">
+        <button
+          id="music-toggle"
+          type="button"
+          aria-label="Activar o pausar música ambiental"
+          class="glass-card h-11 w-11 rounded-xl flex items-center justify-center text-ink/80 hover:text-gold hover:border-gold/40 transition-all hover:-translate-y-0.5"
+        >
+          <i data-lucide="volume-x" id="music-icon" class="w-5 h-5"></i>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-label="Abrir menú"
+          class="md:hidden glass-card h-11 w-11 rounded-xl flex items-center justify-center text-ink hover:text-gold transition-colors"
+        >
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Full-Screen Menu Overlay -->
+  <div id="mobile-overlay" class="fixed inset-0 z-[70] bg-obsidian/95 backdrop-blur-xl hidden flex-col items-center justify-center gap-8 px-6">
+    <button
+      id="mobile-close-btn"
+      type="button"
+      aria-label="Cerrar menú"
+      class="absolute top-6 right-6 glass-card h-12 w-12 rounded-xl flex items-center justify-center text-ink hover:text-gold"
+    >
+      <i data-lucide="x" class="w-6 h-6"></i>
+    </button>
+    <a href="#inicio" class="mobile-nav-link font-serif text-3xl text-ink hover:text-gold transition-colors">Inicio</a>
+    <a href="#galeria-3d" class="mobile-nav-link font-serif text-3xl text-ink hover:text-gold transition-colors">Galería 3D</a>
+    <a href="#nuestra-historia" class="mobile-nav-link font-serif text-3xl text-ink hover:text-gold transition-colors">Nuestra Historia</a>
+    <a href="#carta" class="mobile-nav-link font-serif text-3xl text-ink hover:text-gold transition-colors">Carta</a>
+  </div>
+
+  <main>
+    <!-- 3. HERO SECTION (FULL-BLEED + PARALLAX + TEXT REVEAL + MAGNETIC BUTTON) -->
+    <section id="inicio" class="relative min-h-screen w-full flex items-center justify-center overflow-hidden">
+      <!-- Background Image with Parallax -->
+      <div id="hero-bg-wrap" class="absolute inset-0 -top-12 -bottom-12 w-full">
+        <img
+          src="img/7.jpeg"
+          data-fallback="img/7.jpeg"
+          alt="Papá e hijo en el parque"
+          class="w-full h-full object-cover object-[center_22%] scale-105"
+          onerror="handleImageError(this)"
+        />
+      </div>
+      <!-- Dark Gradient Overlay (0% to 75% for WCAG AA readability) -->
+      <div class="absolute inset-0 bg-gradient-to-b from-obsidian/40 via-obsidian/55 to-obsidian/90"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-obsidian/75 via-obsidian/40 to-transparent"></div>
+      <!-- Hero Content -->
+      <div class="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-16 pt-24 pb-16">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-8">
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+            <span class="text-xs uppercase tracking-[0.2em] text-ink/90">Un homenaje a tu vida</span>
+          </div>
+          <!-- Headline (Max 8 words, Text Reveal) -->
+          <h2 id="hero-headline" class="font-serif text-4xl sm:text-6xl lg:text-7xl font-semibold leading-[1.08] tracking-tight text-ink mb-6">
+            Gracias por ser mi guía siempre, Papá
+          </h2>
+          <p class="text-base sm:text-lg text-ink/80 max-w-xl leading-relaxed mb-10">
+            Hoy celebramos tu historia, tu fuerza y cada paso que hemos caminado juntos. Esta página guarda solo una parte de todo lo que significas para mí.
+          </p>
+
+          <!-- Single Primary Magnetic CTA -->
+          <div class="inline-block">
+            <a
+              href="#galeria-3d"
+              id="magnetic-cta"
+              class="btn-gold inline-flex items-center gap-3 h-12 px-8 rounded-xl bg-gold text-obsidian font-medium text-sm sm:text-base tracking-wide"
+            >
+              <span>Explorar recuerdos</span>
+              <i data-lucide="arrow-down" class="w-5 h-5"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Scroll Cue -->
+      <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-ink/50 text-xs tracking-[0.2em] uppercase">
+        <span>Desliza</span>
+        <div class="w-[1px] h-8 bg-gradient-to-b from-gold to-transparent"></div>
+      </div>
+    </section>
+
+    <!-- 4. GALERÍA GIRATORIA 3D INTERACTIVA (CAROUSEL 3D) -->
+    <section id="galeria-3d" class="relative py-20 sm:py-32 px-4 sm:px-8 lg:px-16 overflow-hidden">
+      <div class="max-w-[1440px] mx-auto">
+        <!-- Section Header -->
+        <div class="max-w-2xl mb-12 sm:mb-16">
+          <p class="text-xs uppercase tracking-[0.25em] text-gold mb-3">01 &bull; Recuerdos en movimiento</p>
+          <h2 class="font-serif text-3xl sm:text-5xl font-semibold text-ink mb-4">
+            Nuestros momentos en 360 grados
+          </h2>
+          <p class="text-muted text-base leading-relaxed">
+            Arrastra para girar la galería o haz clic en cualquier fotografía para revivir su historia en detalle.
+          </p>
+        </div>
+
+        <!-- 3D Carousel Container -->
+        <div
+          id="carousel-scene"
+          class="carousel-scene relative w-full h-[380px] sm:h-[460px] flex items-center justify-center select-none cursor-grab active:cursor-grabbing my-6"
+        >
+          <div id="carousel-ring" class="carousel-ring">
+            <!-- 9 Photos Injected by JS -->
+          </div>
+        </div>
+
+        <!-- Carousel Controls -->
+        <div class="flex items-center justify-center gap-4 mt-8">
+          <button
+            id="carousel-prev"
+            type="button"
+            aria-label="Foto anterior"
+            class="glass-card h-12 w-12 rounded-xl flex items-center justify-center text-ink hover:text-gold hover:border-gold/50 transition-all hover:-translate-y-0.5"
+          >
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+
+          <button
+            id="carousel-play-pause"
+            type="button"
+            aria-label="Pausar o reanudar rotación"
+            class="glass-card h-12 px-5 rounded-xl flex items-center gap-2 text-sm text-ink hover:text-gold hover:border-gold/50 transition-all hover:-translate-y-0.5"
+          >
+            <i data-lucide="pause" id="carousel-play-icon" class="w-4 h-4"></i>
+            <span id="carousel-play-label">Pausar giro</span>
+          </button>
+
+          <button
+            id="carousel-next"
+            type="button"
+            aria-label="Foto siguiente"
+            class="glass-card h-12 w-12 rounded-xl flex items-center justify-center text-ink hover:text-gold hover:border-gold/50 transition-all hover:-translate-y-0.5"
+          >
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MARQUEE INFINITO -->
+    <section aria-label="Valores de papá" class="py-10 sm:py-14 border-y border-white/10 bg-surface/50 overflow-hidden">
+      <div class="marquee-wrapper w-full overflow-hidden">
+        <div class="marquee-track flex items-center">
+          <!-- Set 1 -->
+          <div class="flex items-center gap-10 pr-10 font-serif text-3xl sm:text-5xl tracking-wider text-ink/90">
+            <span>GUÍA</span><span class="text-gold text-2xl">&bull;</span>
+            <span>EJEMPLO</span><span class="text-gold text-2xl">&bull;</span>
+            <span>ORGULLO</span><span class="text-gold text-2xl">&bull;</span>
+            <span>COMPAÑERO</span><span class="text-gold text-2xl">&bull;</span>
+            <span>FUERZA</span><span class="text-gold text-2xl">&bull;</span>
+            <span>FAMILIA</span><span class="text-gold text-2xl">&bull;</span>
+          </div>
+          <!-- Set 2 (Duplicate for seamless loop) -->
+          <div class="flex items-center gap-10 pr-10 font-serif text-3xl sm:text-5xl tracking-wider text-ink/90" aria-hidden="true">
+            <span>GUÍA</span><span class="text-gold text-2xl">&bull;</span>
+            <span>EJEMPLO</span><span class="text-gold text-2xl">&bull;</span>
+            <span>ORGULLO</span><span class="text-gold text-2xl">&bull;</span>
+            <span>COMPAÑERO</span><span class="text-gold text-2xl">&bull;</span>
+            <span>FUERZA</span><span class="text-gold text-2xl">&bull;</span>
+            <span>FAMILIA</span><span class="text-gold text-2xl">&bull;</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PINNED SECTION CON SCROLL-DRIVEN ANIMATION ("De tus brazos a mis logros") -->
+    <section id="nuestra-historia" class="relative bg-obsidian">
+      <!-- Desktop Pinned Layout (lg and up) -->
+      <div id="pinned-story-desktop" class="hidden lg:flex min-h-screen items-center max-w-[1440px] mx-auto px-16 py-24">
+        <div class="grid grid-cols-12 gap-12 items-center w-full">
+          <!-- Left Column: Narrative + Progress -->
+          <div class="col-span-5 flex flex-col justify-center">
+            <p class="text-xs uppercase tracking-[0.25em] text-gold mb-3">02 &bull; Línea de tiempo</p>
+            <h2 class="font-serif text-5xl font-semibold text-ink leading-tight mb-8">
+              De tus brazos a mis logros
+            </h2>
+
+            <!-- Progress Indicator -->
+            <div class="flex items-center gap-4 mb-8">
+              <span id="story-step-num" class="font-serif text-3xl text-gold">01</span>
+              <div class="flex-1 h-[2px] bg-white/10 rounded-full overflow-hidden">
+                <div id="story-progress-bar" class="h-full bg-gold w-1/4 transition-all duration-300"></div>
+              </div>
+              <span class="text-sm text-muted">04</span>
+            </div>
+
+            <!-- Dynamic Narrative Text -->
+            <div class="glass-card rounded-3xl p-8 min-h-[200px] flex flex-col justify-center">
+              <h3 id="story-title" class="font-serif text-2xl text-ink mb-3">El comienzo</h3>
+              <p id="story-desc" class="text-muted text-base leading-relaxed">
+                Sosteniéndome de recién nacido. Desde ese primer instante me enseñaste lo que significa estar protegido y acompañado.
+              </p>
+            </div>
+          </div>
+
+          <!-- Right Column: 3D Rotating Photo Stage -->
+          <div class="col-span-7 flex items-center justify-center story-3d-stage">
+            <div class="relative w-[440px] h-[540px]">
+              <div class="story-card-3d absolute inset-0 rounded-3xl overflow-hidden border border-gold/30 shadow-2xl" data-story-card="0">
+                <img src="img/1.jpeg" data-fallback="img/1.jpeg" alt="El comienzo" loading="lazy" class="w-full h-full object-cover object-top" onerror="handleImageError(this)" />
+              </div>
+              <div class="story-card-3d absolute inset-0 rounded-3xl overflow-hidden border border-gold/30 shadow-2xl opacity-0" data-story-card="1">
+                <img src="img/2.jpeg" data-fallback="img/2.jpeg" alt="Tradición y pasión compartida" loading="lazy" class="w-full h-full object-cover object-top" onerror="handleImageError(this)" />
+              </div>
+              <div class="story-card-3d absolute inset-0 rounded-3xl overflow-hidden border border-gold/30 shadow-2xl opacity-0" data-story-card="2">
+                <img src="img/3.jpeg" data-fallback="img/3.jpeg" alt="Charlas y momentos cotidianos" loading="lazy" class="w-full h-full object-cover object-center" onerror="handleImageError(this)" />
+              </div>
+              <div class="story-card-3d absolute inset-0 rounded-3xl overflow-hidden border border-gold/30 shadow-2xl opacity-0" data-story-card="3">
+                <img src="img/5.jpeg" data-fallback="img/5.jpeg" alt="El orgullo de crecer contigo" loading="lazy" class="w-full h-full object-cover object-top" onerror="handleImageError(this)" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Stacked Layout (< lg) -->
+      <div class="lg:hidden py-20 px-4 sm:px-8">
+        <div class="mb-12">
+          <p class="text-xs uppercase tracking-[0.25em] text-gold mb-3">02 &bull; Línea de tiempo</p>
+          <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-ink leading-tight">
+            De tus brazos a mis logros
+          </h2>
+        </div>
+
+        <div class="flex flex-col gap-8">
+          <article class="reveal-up glass-card rounded-3xl overflow-hidden">
+            <div class="aspect-[4/5] w-full overflow-hidden">
+              <img src="img/1.jpeg" data-fallback="img/1.jpeg" alt="El comienzo" loading="lazy" class="w-full h-full object-cover object-top" onerror="handleImageError(this)" />
+            </div>
+            <div class="p-6">
+              <span class="text-xs font-medium tracking-[0.2em] text-gold">01 &bull; EL COMIENZO</span>
+              <h3 class="font-serif text-2xl text-ink mt-2 mb-2">En tus brazos</h3>
+              <p class="text-muted text-sm leading-relaxed">Desde el primer día, sosteniéndome de recién nacido, encontraste la forma de hacerme sentir seguro.</p>
+            </div>
+          </article>
+
+          <article class="reveal-up glass-card rounded-3xl overflow-hidden">
+            <div class="aspect-[4/5] w-full overflow-hidden">
+              <img src="img/2.jpeg" data-fallback="img/2.jpeg" alt="Tradición compartida" loading="lazy" class="w-full h-full object-cover object-top" onerror="handleImageError(this)" />
+            </div>
+            <div class="p-6">
+              <span class="text-xs font-medium tracking-[0.2em] text-gold">02 &bull; TRADICIÓN</span>
+              <h3 class="font-serif text-2xl text-ink mt-2 mb-2">Pasión compartida</h3>
+              <p class="text-muted text-sm leading-relaxed">Bailando Caporales juntos, compartiendo el ritmo, la cultura y el orgullo de nuestras raíces.</p>
+            </div>
+          </article>
+
+          <article class="reveal-up glass-card rounded-3xl overflow-hidden">
+            <div class="aspect-[4/5] w-full overflow-hidden">
+              <img src="img/3.jpeg" data-fallback="img/3.jpeg" alt="Charlas cotidianas" loading="lazy" class="w-full h-full object-cover object-center" onerror="handleImageError(this)" />
+            </div>
+            <div class="p-6">
+              <span class="text-xs font-medium tracking-[0.2em] text-gold">03 &bull; DÍA A DÍA</span>
+              <h3 class="font-serif text-2xl text-ink mt-2 mb-2">Charlas cotidianas</h3>
+              <p class="text-muted text-sm leading-relaxed">Esas cenas y conversaciones tranquilas donde siempre tienes el consejo justo en el momento preciso.</p>
+            </div>
+          </article>
+
+          <article class="reveal-up glass-card rounded-3xl overflow-hidden">
+            <div class="aspect-[4/5] w-full overflow-hidden">
+              <img src="img/5.jpeg" data-fallback="img/5.jpeg" alt="El orgullo de crecer contigo" loading="lazy" class="w-full h-full object-cover object-top" onerror="handleImageError(this)" />
+            </div>
+            <div class="p-6">
+              <span class="text-xs font-medium tracking-[0.2em] text-gold">04 &bull; LOGROS</span>
+              <h3 class="font-serif text-2xl text-ink mt-2 mb-2">El orgullo de crecer contigo</h3>
+              <p class="text-muted text-sm leading-relaxed">Sosteniendo juntos el Diploma de Bachiller, prueba de que cada meta mía también es tuya.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. BENTO GRID DE MOMENTOS INOLVIDABLES -->
+    <section class="py-20 sm:py-32 px-4 sm:px-8 lg:px-16">
+      <div class="max-w-[1440px] mx-auto">
+        <div class="max-w-2xl mb-12 sm:mb-16">
+          <p class="text-xs uppercase tracking-[0.25em] text-gold mb-3">03 &bull; Colección privada</p>
+          <h2 class="font-serif text-3xl sm:text-5xl font-semibold text-ink mb-4">
+            Momentos inolvidables
+          </h2>
+          <p class="text-muted text-base leading-relaxed">
+            Instantes que resumen la alegría de compartir la vida en familia y cada aventura juntos.
+          </p>
+        </div>
+
+        <!-- 4-column asymmetric bento grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+          <!-- Featured Large Card (col-span-2 row-span-2) -->
+          <div
+            class="bento-card reveal-up group relative lg:col-span-2 lg:row-span-2 rounded-[24px] overflow-hidden border border-white/10 bg-surface cursor-pointer min-h-[340px] lg:min-h-[540px]"
+            data-lightbox-index="7"
+          >
+            <img
+              src="img/8.jpeg"
+              data-fallback="img/8.jpeg"
+              alt="Alegría en familia"
+              loading="lazy"
+              class="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+              onerror="handleImageError(this)"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/20 to-transparent"></div>
+            <div class="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
+              <span class="text-xs uppercase tracking-[0.2em] text-gold">Celebración</span>
+              <h3 class="font-serif text-2xl sm:text-3xl text-ink mt-1">Alegría en familia</h3>
+              <p class="text-ink/75 text-sm mt-2 max-w-md">Fiesta, música y sonrisas con traje folklórico que se quedan grabadas para siempre.</p>
+            </div>
+          </div>
+
+          <!-- Secondary Card 1 -->
+          <div
+            class="bento-card reveal-up group relative lg:col-span-2 rounded-[24px] overflow-hidden border border-white/10 bg-surface cursor-pointer min-h-[260px]"
+            data-lightbox-index="3"
+          >
+            <img
+              src="img/4.jpeg"
+              data-fallback="img/4.jpeg"
+              alt="Caminando juntos en la graduación"
+              loading="lazy"
+              class="w-full h-full object-cover object-[center_20%] transition-transform duration-700 group-hover:scale-105"
+              onerror="handleImageError(this)"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/20 to-transparent"></div>
+            <div class="absolute bottom-0 left-0 right-0 p-6">
+              <span class="text-xs uppercase tracking-[0.2em] text-gold">Graduación</span>
+              <h3 class="font-serif text-xl sm:text-2xl text-ink mt-1">Caminando juntos</h3>
+            </div>
+          </div>
+
+          <!-- Secondary Card 2 -->
+          <div
+            class="bento-card reveal-up group relative lg:col-span-1 rounded-[24px] overflow-hidden border border-white/10 bg-surface cursor-pointer min-h-[260px]"
+            data-lightbox-index="5"
+          >
+            <img
+              src="img/6.jpeg"
+              data-fallback="img/6.jpeg"
+              alt="Noche de graduación abrazados"
+              loading="lazy"
+              class="w-full h-full object-cover object-[center_20%] transition-transform duration-700 group-hover:scale-105"
+              onerror="handleImageError(this)"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/20 to-transparent"></div>
+            <div class="absolute bottom-0 left-0 right-0 p-6">
+              <span class="text-xs uppercase tracking-[0.2em] text-gold">Orgullo</span>
+              <h3 class="font-serif text-xl text-ink mt-1">Noche de fiesta</h3>
+            </div>
+          </div>
+
+          <!-- Secondary Card 3 -->
+          <div
+            class="bento-card reveal-up group relative lg:col-span-1 rounded-[24px] overflow-hidden border border-white/10 bg-surface cursor-pointer min-h-[260px]"
+            data-lightbox-index="8"
+          >
+            <img
+              src="img/9.jpeg"
+              data-fallback="img/9.jpeg"
+              alt="Compañeros de viaje en el aeropuerto"
+              loading="lazy"
+              class="w-full h-full object-cover object-[center_25%] transition-transform duration-700 group-hover:scale-105"
+              onerror="handleImageError(this)"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/20 to-transparent"></div>
+            <div class="absolute bottom-0 left-0 right-0 p-6">
+              <span class="text-xs uppercase tracking-[0.2em] text-gold">Viajes</span>
+              <h3 class="font-serif text-xl text-ink mt-1">Compañeros de camino</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. COUNT-UP DE VIDA -->
+    <section id="cifras" class="py-16 sm:py-24 px-4 sm:px-8 lg:px-16">
+      <div class="max-w-[1440px] mx-auto">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="glass-card rounded-3xl p-8 sm:p-10 text-center hover:border-gold/40 transition-colors">
+            <div class="font-serif text-5xl sm:text-6xl font-semibold text-gold mb-3">
+              +<span class="count-up" data-target="20">0</span>
+            </div>
+            <p class="text-ink/90 font-medium text-base">Años de enseñanzas</p>
+            <p class="text-muted text-sm mt-1">Y ejemplo diario que me formó</p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-8 sm:p-10 text-center hover:border-gold/40 transition-colors">
+            <div class="font-serif text-5xl sm:text-6xl font-semibold text-gold mb-3">
+              <span class="count-up" data-target="100">0</span>%
+            </div>
+            <p class="text-ink/90 font-medium text-base">Apoyo incondicional</p>
+            <p class="text-muted text-sm mt-1">Presente en cada paso y meta</p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-8 sm:p-10 text-center hover:border-gold/40 transition-colors">
+            <div class="font-serif text-5xl sm:text-6xl font-semibold text-gold mb-3">
+              &infin;
+            </div>
+            <p class="text-ink/90 font-medium text-base">Recuerdos por crear</p>
+            <p class="text-muted text-sm mt-1">Nuevos capítulos que nos esperan</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. CARTA DE CUMPLEAÑOS (SINGLE COLUMN EDITORIAL) -->
+    <section id="carta" class="py-20 sm:py-32 px-4 sm:px-8">
+      <div class="max-w-[680px] mx-auto">
+        <div class="mb-10">
+          <p class="text-xs uppercase tracking-[0.25em] text-gold mb-3">04 &bull; Para ti</p>
+          <h2 class="font-serif text-3xl sm:text-5xl font-semibold text-ink leading-tight">
+            Una carta en tu día
+          </h2>
+          <div class="w-16 h-[1.5px] bg-gold mt-6"></div>
+        </div>
+
+        <div class="space-y-6 text-ink/85 text-base sm:text-lg leading-[1.6] text-left">
+          <p>
+            Querido Papá,
+          </p>
+          <p>
+            Hoy que celebramos un año más de tu vida, quise detenerme un momento para mirar atrás y agradecerte por todo lo que has hecho y sigues haciendo por mí. Desde aquella primera foto en la que me sostenías en tus brazos hasta el día en que sostuvimos juntos mi diploma, tu presencia ha sido el pilar más firme de mi camino.
+          </p>
+          <p>
+            Gracias por enseñarme el valor del esfuerzo, de la palabra cumplida y de mantener la frente en alto. Pero sobre todo, gracias por compartir conmigo tus pasiones, nuestras tradiciones, los bailes, las charlas largas en la mesa y los viajes. Esos momentos cotidianos son los que más atesoro y los que me han enseñado qué clase de hombre quiero ser.
+          </p>
+          <p>
+            Deseo que este nuevo año de vida te regale mucha salud, tranquilidad, nuevas metas cumplidas y la certeza de que estoy profundamente orgulloso de ser tu hijo. Que nunca nos falten motivos para celebrar juntos.
+          </p>
+          <p class="pt-4 font-serif text-xl text-ink">
+            Feliz cumpleaños, Papá. Gracias por ser mi guía y mi mejor ejemplo.
+          </p>
+          <p class="text-sm uppercase tracking-[0.2em] text-gold pt-2">
+            Con todo mi cariño, tu hijo.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. CIERRE INTERACTIVO (MICROINTERACTION + TOAST) -->
+    <section class="py-20 sm:py-28 px-4 sm:px-8">
+      <div class="max-w-3xl mx-auto glass-card rounded-[24px] p-10 sm:p-16 text-center relative overflow-hidden">
+        <p class="text-xs uppercase tracking-[0.25em] text-gold mb-4">Brindemos por ti</p>
+        <h2 class="font-serif text-3xl sm:text-5xl font-semibold text-ink mb-6">
+          Que sea un año inolvidable
+        </h2>
+        <p class="text-muted text-base max-w-lg mx-auto mb-10 leading-relaxed">
+          Presiona el botón para cerrar este homenaje como se merece: celebrando tu vida.
+        </p>
+
+        <button
+          id="celebrate-btn"
+          type="button"
+          class="btn-gold inline-flex items-center justify-center gap-3 h-12 px-8 rounded-[12px] bg-gold text-obsidian font-semibold text-base tracking-wide cursor-pointer"
+        >
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <span>Celebrar tu día</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sober Footer -->
+  <footer class="border-t border-white/10 py-10 px-4 sm:px-8 lg:px-16 text-center">
+    <p class="text-xs uppercase tracking-[0.25em] text-muted">
+      Hecho con orgullo y gratitud para Papá &bull; Edición Especial
+    </p>
+  </footer>
+
+  <!-- MODAL DIALOG (LIGHTBOX) -->
+  <div
+    id="lightbox-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lightbox-title"
+    class="fixed inset-0 z-[80] hidden items-center justify-center p-4 sm:p-8 bg-obsidian/85 backdrop-blur-lg"
+  >
+    <div id="lightbox-card" class="relative max-w-3xl w-full glass-card rounded-3xl overflow-hidden shadow-2xl border border-white/15">
+      <button
+        id="lightbox-close"
+        type="button"
+        aria-label="Cerrar imagen"
+        class="absolute top-4 right-4 z-10 h-11 w-11 rounded-xl bg-obsidian/70 backdrop-blur-md border border-white/15 flex items-center justify-center text-ink hover:text-gold transition-colors"
+      >
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="grid grid-cols-1 md:grid-cols-12">
+        <div class="md:col-span-7 bg-black/40 max-h-[65vh] md:max-h-[75vh] overflow-hidden flex items-center justify-center">
+          <img
+            id="lightbox-img"
+            src=""
+            alt=""
+            class="w-full h-full object-cover"
+          />
+        </div>
+        <div class="md:col-span-5 p-6 sm:p-8 flex flex-col justify-center bg-surface/90">
+          <span id="lightbox-badge" class="text-xs uppercase tracking-[0.22em] text-gold mb-2">Recuerdo</span>
+          <h3 id="lightbox-title" class="font-serif text-2xl sm:text-3xl text-ink mb-4"></h3>
+          <p id="lightbox-caption" class="text-muted text-sm sm:text-base leading-relaxed"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-6 right-6 z-[95] translate-y-24 opacity-0 pointer-events-none transition-all duration-300"
+  >
+    <div class="glass-card border-gold/40 rounded-2xl px-5 py-4 flex items-center gap-3 shadow-2xl max-w-sm">
+      <div class="h-9 w-9 rounded-xl bg-gold/15 flex items-center justify-center text-gold shrink-0">
+        <i data-lucide="heart" id="toast-icon" class="w-5 h-5"></i>
+      </div>
+      <p id="toast-message" class="text-sm font-medium text-ink">
+        ¡Feliz cumpleaños, Papá! Te quiero mucho
+      </p>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SCRIPT -->
+  <script>
+    /**
+     * Fallback handler for local images if previewed before placing files in /img
+     */
+    function handleImageError(img) {
+      img.onerror = null;
+      const label = img.dataset.fallback || 'img/foto.jpg';
+      img.src = `https://placehold.co/800x1000/141416/D4AF37?text=${encodeURIComponent(label)}`;
+    }
+
+    /**
+     * Photo Dataset (9 memories)
+     */
+    const PHOTOS = [
+      { src: 'img/1.jpeg', title: 'El comienzo', badge: 'Etapa 01', caption: 'Desde el primer día, en tus brazos encontré mi lugar seguro.' },
+      { src: 'img/2.jpeg', title: 'Tradición compartida', badge: 'Etapa 02', caption: 'Bailando Caporales juntos, llevando nuestra cultura y pasión con orgullo.' },
+      { src: 'img/3.jpeg', title: 'Charlas cotidianas', badge: 'Etapa 03', caption: 'Las mejores lecciones siempre llegan en una mesa compartida.' },
+      { src: 'img/4.jpeg', title: 'Caminando juntos', badge: 'Etapa 04', caption: 'De tu brazo y el de mamá, entrando a una nueva etapa.' },
+      { src: 'img/5.jpeg', title: 'Logros compartidos', badge: 'Etapa 05', caption: 'Mi diploma de bachiller también lleva tu esfuerzo y tu ejemplo.' },
+      { src: 'img/6.jpeg', title: 'Noche de orgullo', badge: 'Etapa 06', caption: 'Celebrando metas cumplidas con el abrazo que todo lo vale.' },
+      { src: 'img/7.jpeg', title: 'Siempre firmes', badge: 'Etapa 07', caption: 'Como raíces fuertes que crecen juntas con el paso del tiempo.' },
+      { src: 'img/8.jpeg', title: 'Alegría en familia', badge: 'Etapa 08', caption: 'Fiesta, música y sonrisas que se quedan grabadas para siempre.' },
+      { src: 'img/9.jpeg', title: 'Compañeros de camino', badge: 'Etapa 09', caption: 'En cada viaje y cada despedida, siempre sé que cuento contigo.' },
+    ];
+
+    /**
+     * Story Steps for Pinned Section
+     */
+    const STORY_STEPS = [
+      {
+        num: '01',
+        title: 'El comienzo',
+        desc: 'Sosteniéndome de recién nacido. Desde ese primer instante me enseñaste lo que significa estar protegido y acompañado.',
+      },
+      {
+        num: '02',
+        title: 'Tradición y pasión compartida',
+        desc: 'Bailando Caporales juntos, compartiendo el ritmo, la cultura y el orgullo de llevar nuestras raíces con alegría.',
+      },
+      {
+        num: '03',
+        title: 'Charlas y momentos cotidianos',
+        desc: 'Cenas tranquilas y conversaciones sinceras donde siempre tienes el consejo justo y el apoyo que necesito.',
+      },
+      {
+        num: '04',
+        title: 'El orgullo de crecer contigo',
+        desc: 'Sosteniendo juntos el Diploma de Bachiller, la prueba de que cada meta alcanzada también lleva tu esfuerzo.',
+      },
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize Lucide icons
+      lucide.createIcons();
+      gsap.registerPlugin(ScrollTrigger);
+
+      // ---------------------------------------------------------
+      // 1. SPLASH SCREEN & HERO TEXT REVEAL
+      // ---------------------------------------------------------
+      const splash = document.getElementById('splash-screen');
+      const splashContent = document.getElementById('splash-content');
+      const headline = document.getElementById('hero-headline');
+
+      // Split hero headline into masked words
+      const words = headline.textContent.trim().split(' ');
+      headline.innerHTML = words
+        .map((w) => `<span class="word-mask mr-[0.24em]"><span class="word-inner">${w}</span></span>`)
+        .join('');
+
+      const splashTl = gsap.timeline();
+      splashTl
+        .to(splashContent, { opacity: 1, scale: 1, duration: 0.7, ease: 'power3.out' })
+        .to(splash, {
+          opacity: 0,
+          duration: 0.55,
+          delay: 0.8,
+          ease: 'power2.inOut',
+          onComplete: () => {
+            splash.style.display = 'none';
+            // Trigger Hero Text Reveal
+            gsap.to('.word-inner', {
+              y: '0%',
+              duration: 0.85,
+              stagger: 0.06,
+              ease: 'power4.out',
+            });
+          },
+        });
+
+      // ---------------------------------------------------------
+      // 2. STICKY HEADER, SCROLLSPY & MOBILE MENU
+      // ---------------------------------------------------------
+      const header = document.getElementById('main-header');
+      const navLinks = document.querySelectorAll('.nav-link');
+      const sections = ['inicio', 'galeria-3d', 'nuestra-historia', 'carta'];
+
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 80) {
+          header.classList.add('header-scrolled');
+        } else {
+          header.classList.remove('header-scrolled');
+        }
+
+        // Scrollspy calculation
+        let current = 'inicio';
+        sections.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            const top = el.offsetTop - 160;
+            if (window.scrollY >= top) current = id;
+          }
+        });
+        navLinks.forEach((link) => {
+          link.classList.toggle('active', link.dataset.section === current);
+        });
+      });
+
+      // Mobile Overlay Menu
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileCloseBtn = document.getElementById('mobile-close-btn');
+      const mobileOverlay = document.getElementById('mobile-overlay');
+      const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+
+      const toggleMobileMenu = (open) => {
+        if (open) {
+          mobileOverlay.classList.remove('hidden');
+          mobileOverlay.classList.add('flex');
+          document.body.style.overflow = 'hidden';
+        } else {
+          mobileOverlay.classList.add('hidden');
+          mobileOverlay.classList.remove('flex');
+          document.body.style.overflow = '';
+        }
+      };
+
+      mobileMenuBtn.addEventListener('click', () => toggleMobileMenu(true));
+      mobileCloseBtn.addEventListener('click', () => toggleMobileMenu(false));
+      mobileNavLinks.forEach((l) => l.addEventListener('click', () => toggleMobileMenu(false)));
+
+      // Audio Toggle
+      const bgMusic = document.getElementById('bg-music');
+      const musicToggle = document.getElementById('music-toggle');
+      let isMusicPlaying = false;
+
+      musicToggle.addEventListener('click', async () => {
+        if (!isMusicPlaying) {
+          try {
+            await bgMusic.play();
+            isMusicPlaying = true;
+            musicToggle.innerHTML = '<i data-lucide="volume-2" class="w-5 h-5 text-gold"></i>';
+            lucide.createIcons();
+          } catch (err) {
+            showToast('Agrega un archivo musica.mp3 junto a index.html para reproducir música.', 'music');
+          }
+        } else {
+          bgMusic.pause();
+          isMusicPlaying = false;
+          musicToggle.innerHTML = '<i data-lucide="volume-x" class="w-5 h-5"></i>';
+          lucide.createIcons();
+        }
+      });
+
+      // ---------------------------------------------------------
+      // 3. HERO PARALLAX & MAGNETIC BUTTON
+      // ---------------------------------------------------------
+      gsap.to('#hero-bg-wrap', {
+        yPercent: 18,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '#inicio',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+
+      const magneticBtn = document.getElementById('magnetic-cta');
+      if (magneticBtn && window.matchMedia('(pointer: fine)').matches) {
+        magneticBtn.addEventListener('mousemove', (e) => {
+          const rect = magneticBtn.getBoundingClientRect();
+          const relX = e.clientX - rect.left - rect.width / 2;
+          const relY = e.clientY - rect.top - rect.height / 2;
+          const moveX = Math.max(-10, Math.min(10, relX * 0.25));
+          const moveY = Math.max(-10, Math.min(10, relY * 0.25));
+          gsap.to(magneticBtn, { x: moveX, y: moveY, duration: 0.25, ease: 'power2.out' });
+        });
+        magneticBtn.addEventListener('mouseleave', () => {
+          gsap.to(magneticBtn, { x: 0, y: 0, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
+        });
+      }
+
+      // ---------------------------------------------------------
+      // 4. GALERÍA GIRATORIA 3D INTERACTIVA
+      // ---------------------------------------------------------
+      const ring = document.getElementById('carousel-ring');
+      const scene = document.getElementById('carousel-scene');
+      const totalItems = PHOTOS.length;
+      const theta = 360 / totalItems;
+
+      let currentAngle = 0;
+      let isAutoRotating = true;
+      let isHovering = false;
+      let isDragging = false;
+      let startX = 0;
+      let dragDistance = 0;
+
+      const getRadius = () => (window.innerWidth < 640 ? 290 : 410);
+
+      const renderCarouselItems = () => {
+        const radius = getRadius();
+        ring.innerHTML = '';
+        PHOTOS.forEach((photo, index) => {
+          const item = document.createElement('div');
+          item.className = 'carousel-item group';
+          item.style.transform = `rotateY(${index * theta}deg) translateZ(${radius}px)`;
+          item.innerHTML = `
+            <img src="${photo.src}" data-fallback="${photo.src}" alt="${photo.title}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="handleImageError(this)" />
+            <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-obsidian/90 via-obsidian/40 to-transparent">
+              <p class="text-[10px] uppercase tracking-[0.2em] text-gold">${photo.badge}</p>
+              <p class="font-serif text-base text-ink">${photo.title}</p>
+            </div>
+          `;
+          item.addEventListener('click', () => {
+            if (dragDistance < 8) openLightbox(index);
+          });
+          ring.appendChild(item);
+        });
+      };
+
+      renderCarouselItems();
+      window.addEventListener('resize', renderCarouselItems);
+
+      const animateCarousel = () => {
+        if (isAutoRotating && !isHovering && !isDragging) {
+          currentAngle -= 0.14;
+        }
+        ring.style.transform = `rotateY(${currentAngle}deg)`;
+        requestAnimationFrame(animateCarousel);
+      };
+      requestAnimationFrame(animateCarousel);
+
+      // Pause on hover
+      scene.addEventListener('mouseenter', () => { isHovering = true; });
+      scene.addEventListener('mouseleave', () => { isHovering = false; isDragging = false; });
+
+      // Mouse drag
+      scene.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        startX = e.clientX;
+        dragDistance = 0;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        dragDistance += Math.abs(dx);
+        currentAngle += dx * 0.32;
+        startX = e.clientX;
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+
+      // Touch drag
+      scene.addEventListener('touchstart', (e) => {
+        isDragging = true;
+        startX = e.touches[0].clientX;
+        dragDistance = 0;
+      }, { passive: true });
+      scene.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        const dx = e.touches[0].clientX - startX;
+        dragDistance += Math.abs(dx);
+        currentAngle += dx * 0.4;
+        startX = e.touches[0].clientX;
+      }, { passive: true });
+      scene.addEventListener('touchend', () => { isDragging = false; });
+
+      // Controls
+      document.getElementById('carousel-prev').addEventListener('click', () => {
+        gsap.to({ val: currentAngle }, {
+          val: currentAngle + theta,
+          duration: 0.6,
+          ease: 'power2.out',
+          onUpdate: function () { currentAngle = this.targets()[0].val; },
+        });
+      });
+      document.getElementById('carousel-next').addEventListener('click', () => {
+        gsap.to({ val: currentAngle }, {
+          val: currentAngle - theta,
+          duration: 0.6,
+          ease: 'power2.out',
+          onUpdate: function () { currentAngle = this.targets()[0].val; },
+        });
+      });
+
+      const playPauseBtn = document.getElementById('carousel-play-pause');
+      playPauseBtn.addEventListener('click', () => {
+        isAutoRotating = !isAutoRotating;
+        playPauseBtn.innerHTML = isAutoRotating
+          ? '<i data-lucide="pause" class="w-4 h-4"></i><span>Pausar giro</span>'
+          : '<i data-lucide="play" class="w-4 h-4"></i><span>Reanudar giro</span>';
+        lucide.createIcons();
+      });
+
+      // ---------------------------------------------------------
+      // 5. LIGHTBOX MODAL DIALOG
+      // ---------------------------------------------------------
+      const lightboxModal = document.getElementById('lightbox-modal');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxTitle = document.getElementById('lightbox-title');
+      const lightboxBadge = document.getElementById('lightbox-badge');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+      const lightboxClose = document.getElementById('lightbox-close');
+
+      function openLightbox(index) {
+        const photo = PHOTOS[index];
+        if (!photo) return;
+        lightboxImg.dataset.fallback = photo.src;
+        lightboxImg.onerror = () => handleImageError(lightboxImg);
+        lightboxImg.src = photo.src;
+        lightboxImg.alt = photo.title;
+        lightboxBadge.textContent = photo.badge;
+        lightboxTitle.textContent = photo.title;
+        lightboxCaption.textContent = photo.caption;
+
+        lightboxModal.classList.remove('hidden');
+        lightboxModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        gsap.fromTo('#lightbox-card', { scale: 0.94, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'power3.out' });
+      }
+
+      function closeLightbox() {
+        lightboxModal.classList.add('hidden');
+        lightboxModal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      lightboxClose.addEventListener('click', closeLightbox);
+      lightboxModal.addEventListener('click', (e) => {
+        if (e.target === lightboxModal) closeLightbox();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !lightboxModal.classList.contains('hidden')) closeLightbox();
+      });
+
+      // Connect Bento Grid cards to Lightbox
+      document.querySelectorAll('.bento-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          openLightbox(Number(card.dataset.lightboxIndex));
+        });
+      });
+
+      // ---------------------------------------------------------
+      // 6. PINNED SECTION (DESKTOP) & SCROLL REVEAL
+      // ---------------------------------------------------------
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 1024px)', () => {
+        const cards = gsap.utils.toArray('[data-story-card]');
+        const stepNum = document.getElementById('story-step-num');
+        const stepBar = document.getElementById('story-progress-bar');
+        const stepTitle = document.getElementById('story-title');
+        const stepDesc = document.getElementById('story-desc');
+
+        let activeStep = 0;
+
+        ScrollTrigger.create({
+          trigger: '#pinned-story-desktop',
+          start: 'top top',
+          end: '+=2400',
+          pin: true,
+          scrub: 0.6,
+          onUpdate: (self) => {
+            const p = self.progress;
+            const idx = Math.min(3, Math.floor(p * 4));
+
+            if (idx !== activeStep) {
+              activeStep = idx;
+              stepNum.textContent = STORY_STEPS[idx].num;
+              stepTitle.textContent = STORY_STEPS[idx].title;
+              stepDesc.textContent = STORY_STEPS[idx].desc;
+              stepBar.style.width = `${(idx + 1) * 25}%`;
+            }
+
+            cards.forEach((card, i) => {
+              if (i === idx) {
+                const localP = (p * 4) - idx;
+                const rotY = (localP - 0.5) * 14;
+                gsap.to(card, { opacity: 1, scale: 1, rotateY: rotY, zIndex: 10, duration: 0.35, overwrite: 'auto' });
+              } else {
+                gsap.to(card, { opacity: 0, scale: 0.92, rotateY: i < idx ? -18 : 18, zIndex: 1, duration: 0.35, overwrite: 'auto' });
+              }
+            });
+          },
+        });
+      });
+
+      // General Scroll Reveal (.reveal-up)
+      gsap.utils.toArray('.reveal-up').forEach((el) => {
+        gsap.from(el, {
+          y: 24,
+          opacity: 0,
+          duration: 0.75,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 88%',
+            once: true,
+          },
+        });
+      });
+
+      // ---------------------------------------------------------
+      // 7. COUNT-UP ANIMATION
+      // ---------------------------------------------------------
+      document.querySelectorAll('.count-up').forEach((counter) => {
+        const target = Number(counter.dataset.target);
+        const obj = { val: 0 };
+        ScrollTrigger.create({
+          trigger: counter,
+          start: 'top 85%',
+          once: true,
+          onEnter: () => {
+            gsap.to(obj, {
+              val: target,
+              duration: 1.5,
+              ease: 'power2.out',
+              onUpdate: () => {
+                counter.textContent = Math.round(obj.val);
+              },
+            });
+          },
+        });
+      });
+
+      // ---------------------------------------------------------
+      // 8. CELEBRATION CONFETTI + TOAST
+      // ---------------------------------------------------------
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toast-message');
+      let toastTimeout;
+
+      function showToast(message, iconName = 'heart') {
+        toastMessage.textContent = message;
+        const iconContainer = toast.querySelector('.h-9');
+        iconContainer.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
+        lucide.createIcons();
+
+        toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+        }, 4000);
+      }
+
+      document.getElementById('celebrate-btn').addEventListener('click', () => {
+        const colors = ['#D4AF37', '#F5E6B3', '#FFFFFF'];
+        confetti({
+          particleCount: 90,
+          spread: 75,
+          origin: { y: 0.7 },
+          colors,
+        });
+        setTimeout(() => {
+          confetti({
+            particleCount: 55,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0.1, y: 0.7 },
+            colors,
+          });
+          confetti({
+            particleCount: 55,
+            angle: 120,
+            spread: 55,
+            origin: { x: 0.9, y: 0.7 },
+            colors,
+          });
+        }, 180);
+
+        showToast('¡Feliz cumpleaños, Papá! Te quiero mucho', 'heart');
+      });
+    });
+  </script>
+</body>
+</html>
