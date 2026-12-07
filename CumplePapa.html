@@ -211,10 +211,12 @@
     </div>
   </div>
 
-  <!-- Background Audio (Ready for musica.mp3) -->
-  <audio id="bg-music" loop preload="none">
-    <source src="musica.mp3" type="audio/mpeg" />
-  </audio>
+  <!-- Background Music: YouTube Hidden Player (Video FE_KnGLsX5c) -->
+  <div
+    id="yt-music-player"
+    class="fixed bottom-0 left-0 w-px h-px opacity-0 pointer-events-none overflow-hidden"
+    aria-hidden="true"
+  ></div>
 
   <!-- 2. STICKY HEADER WITH SCROLLSPY NAV -->
   <header id="main-header" class="fixed top-0 left-0 right-0 z-50 h-[88px] transition-all duration-300">
@@ -237,10 +239,11 @@
         <button
           id="music-toggle"
           type="button"
-          aria-label="Activar o pausar música ambiental"
-          class="glass-card h-11 w-11 rounded-xl flex items-center justify-center text-ink/80 hover:text-gold hover:border-gold/40 transition-all hover:-translate-y-0.5"
+          aria-label="Activar o pausar música de Feliz Cumpleaños"
+          class="glass-card h-11 px-3.5 rounded-xl flex items-center gap-2 text-ink/90 hover:text-gold hover:border-gold/50 transition-all hover:-translate-y-0.5 border-gold/30"
         >
-          <i data-lucide="volume-x" id="music-icon" class="w-5 h-5"></i>
+          <i data-lucide="music" id="music-icon" class="w-4 h-4 text-gold"></i>
+          <span id="music-label" class="text-xs font-medium tracking-wide hidden sm:inline">Música</span>
         </button>
 
         <button
@@ -900,26 +903,398 @@
       mobileCloseBtn.addEventListener('click', () => toggleMobileMenu(false));
       mobileNavLinks.forEach((l) => l.addEventListener('click', () => toggleMobileMenu(false)));
 
-      // Audio Toggle
-      const bgMusic = document.getElementById('bg-music');
+      // Audio Engine (YouTube Background Music: FE_KnGLsX5c + Autoplay + Piano Fallback)
+      const YOUTUBE_VIDEO_ID = 'FE_KnGLsX5c';
       const musicToggle = document.getElementById('music-toggle');
       let isMusicPlaying = false;
+      let userManuallyPaused = false;
+      let ytPlayer = null;
+      let ytReady = false;
+      let ytFailed = false;
+      let pendingPlayOnReady = false;
 
-      musicToggle.addEventListener('click', async () => {
-        if (!isMusicPlaying) {
-          try {
-            await bgMusic.play();
-            isMusicPlaying = true;
-            musicToggle.innerHTML = '<i data-lucide="volume-2" class="w-5 h-5 text-gold"></i>';
-            lucide.createIcons();
-          } catch (err) {
-            showToast('Agrega un archivo musica.mp3 junto a index.html para reproducir música.', 'music');
+      // Warm Piano / Music-Box Synthesizer for "Feliz Cumpleaños" (F Major, 3/4 Waltz)
+      const BirthdayPiano = (() => {
+        let ctx = null;
+        let masterGain = null;
+        let reverbNode = null;
+        let loopTimer = null;
+        let activeNodes = [];
+        let running = false;
+
+        const NOTE_FREQ = {
+          C2: 65.41, F2: 87.31, G2: 98.00, Bb2: 116.54,
+          C3: 130.81, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16,
+          C5: 523.25,
+        };
+
+        // Beat = 0.62s (~97 BPM, gentle expressive waltz)
+        const B = 0.62;
+        const MELODY = [
+          // Phrase 1: Cumpleaños feliz
+          { n: 'C4', t: 0.0, d: 0.72, v: 0.34 },
+          { n: 'C4', t: 0.75, d: 0.25, v: 0.30 },
+          { n: 'D4', t: 1.0, d: 0.95, v: 0.38 },
+          { n: 'C4', t: 2.0, d: 0.95, v: 0.36 },
+          { n: 'F4', t: 3.0, d: 0.95, v: 0.42 },
+          { n: 'E4', t: 4.0, d: 1.9, v: 0.38 },
+
+          // Phrase 2: Te deseamos a ti
+          { n: 'C4', t: 6.0, d: 0.72, v: 0.34 },
+          { n: 'C4', t: 6.75, d: 0.25, v: 0.30 },
+          { n: 'D4', t: 7.0, d: 0.95, v: 0.38 },
+          { n: 'C4', t: 8.0, d: 0.95, v: 0.36 },
+          { n: 'G4', t: 9.0, d: 0.95, v: 0.44 },
+          { n: 'F4', t: 10.0, d: 1.9, v: 0.40 },
+
+          // Phrase 3: Cumpleaños Papá
+          { n: 'C4', t: 12.0, d: 0.72, v: 0.35 },
+          { n: 'C4', t: 12.75, d: 0.25, v: 0.32 },
+          { n: 'C5', t: 13.0, d: 0.95, v: 0.46 },
+          { n: 'A4', t: 14.0, d: 0.95, v: 0.42 },
+          { n: 'F4', t: 15.0, d: 0.95, v: 0.40 },
+          { n: 'E4', t: 16.0, d: 0.95, v: 0.38 },
+          { n: 'D4', t: 17.0, d: 1.95, v: 0.38 },
+
+          // Phrase 4: Que los cumplas feliz
+          { n: 'Bb4', t: 19.25, d: 0.70, v: 0.42 },
+          { n: 'Bb4', t: 20.0, d: 0.25, v: 0.36 },
+          { n: 'A4', t: 20.25, d: 0.95, v: 0.42 },
+          { n: 'F4', t: 21.25, d: 0.95, v: 0.38 },
+          { n: 'G4', t: 22.25, d: 0.95, v: 0.42 },
+          { n: 'F4', t: 23.25, d: 2.8, v: 0.44 },
+        ];
+
+        const CHORDS = [
+          // Bar 1: F major
+          { notes: ['F2', 'C3', 'A3'], t: 1.0, d: 2.8, v: 0.14 },
+          { notes: ['C3', 'F3', 'A3'], t: 2.0, d: 1.2, v: 0.09 },
+          { notes: ['C3', 'F3', 'A3'], t: 3.0, d: 1.2, v: 0.09 },
+          // Bar 2: C7
+          { notes: ['C2', 'G2', 'E3', 'Bb3'], t: 4.0, d: 2.8, v: 0.13 },
+          { notes: ['G2', 'E3', 'Bb3'], t: 5.0, d: 1.2, v: 0.08 },
+          // Bar 3: C7
+          { notes: ['C2', 'G2', 'E3', 'Bb3'], t: 7.0, d: 2.8, v: 0.13 },
+          { notes: ['G2', 'E3', 'Bb3'], t: 8.0, d: 1.2, v: 0.08 },
+          { notes: ['G2', 'E3', 'Bb3'], t: 9.0, d: 1.2, v: 0.08 },
+          // Bar 4: F major
+          { notes: ['F2', 'C3', 'A3'], t: 10.0, d: 2.8, v: 0.14 },
+          { notes: ['C3', 'F3', 'A3'], t: 11.0, d: 1.2, v: 0.09 },
+          // Bar 5: F7
+          { notes: ['F2', 'C3', 'Eb3', 'A3'], t: 13.0, d: 2.8, v: 0.14 },
+          { notes: ['C3', 'Eb3', 'A3'], t: 14.0, d: 1.2, v: 0.09 },
+          { notes: ['C3', 'Eb3', 'A3'], t: 15.0, d: 1.2, v: 0.09 },
+          // Bar 6: Bb major
+          { notes: ['Bb2', 'F3', 'D4'], t: 16.0, d: 3.0, v: 0.14 },
+          { notes: ['F3', 'Bb3'], t: 17.0, d: 1.8, v: 0.09 },
+          // Bar 7: F/C -> C7
+          { notes: ['C2', 'C3', 'A3'], t: 20.25, d: 1.9, v: 0.14 },
+          { notes: ['C2', 'G2', 'E3', 'Bb3'], t: 22.25, d: 1.2, v: 0.13 },
+          // Bar 8: F major resolution (rolled arpeggio)
+          { notes: ['F2', 'C3', 'F3', 'A3', 'C4'], t: 23.25, d: 3.2, v: 0.15, roll: 0.055 },
+        ];
+
+        const LOOP_BEATS = 27.5;
+
+        function createReverb(audioCtx) {
+          const length = Math.floor(audioCtx.sampleRate * 2.2);
+          const impulse = audioCtx.createBuffer(2, length, audioCtx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+              const decay = Math.pow(1 - i / length, 2.6);
+              data[i] = (Math.random() * 2 - 1) * decay * 0.45;
+            }
           }
+          const convolver = audioCtx.createConvolver();
+          convolver.buffer = impulse;
+          return convolver;
+        }
+
+        let playId = 0;
+
+        function ensureContext() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            ctx = new AudioCtx();
+            masterGain = ctx.createGain();
+            masterGain.gain.value = 0.9;
+
+            const compressor = ctx.createDynamicsCompressor();
+            compressor.threshold.value = -12;
+            compressor.ratio.value = 3;
+
+            reverbNode = createReverb(ctx);
+            const reverbGain = ctx.createGain();
+            reverbGain.gain.value = 0.28;
+
+            masterGain.connect(compressor);
+            masterGain.connect(reverbNode);
+            reverbNode.connect(reverbGain);
+            reverbGain.connect(compressor);
+            compressor.connect(ctx.destination);
+          }
+          return ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
+        }
+
+        function playPianoNote(freq, startTime, duration, volume) {
+          if (!ctx || !running) return;
+          const noteGain = ctx.createGain();
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.min(3400, freq * 6), startTime);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(480, freq * 1.8), startTime + duration + 0.5);
+
+          // Warm fundamental + soft 2nd & 3rd harmonics
+          const osc1 = ctx.createOscillator();
+          osc1.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, startTime);
+
+          const osc2 = ctx.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * 2, startTime);
+          const g2 = ctx.createGain();
+          g2.gain.value = 0.24;
+
+          const osc3 = ctx.createOscillator();
+          osc3.type = 'sine';
+          osc3.frequency.setValueAtTime(freq * 3, startTime);
+          const g3 = ctx.createGain();
+          g3.gain.value = 0.06;
+
+          // Piano envelope: quick warm attack, smooth singing decay
+          noteGain.gain.setValueAtTime(0.0001, startTime);
+          noteGain.gain.linearRampToValueAtTime(volume, startTime + 0.022);
+          noteGain.gain.exponentialRampToValueAtTime(volume * 0.45, startTime + duration * 0.55);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.75);
+
+          osc1.connect(filter);
+          osc2.connect(g2);
+          g2.connect(filter);
+          osc3.connect(g3);
+          g3.connect(filter);
+          filter.connect(noteGain);
+          noteGain.connect(masterGain);
+
+          const stopAt = startTime + duration + 0.85;
+          osc1.start(startTime);
+          osc2.start(startTime);
+          osc3.start(startTime);
+          osc1.stop(stopAt);
+          osc2.stop(stopAt);
+          osc3.stop(stopAt);
+
+          activeNodes.push(osc1, osc2, osc3, noteGain);
+        }
+
+        function scheduleSong() {
+          if (!running || !ctx) return;
+          activeNodes = [];
+          const now = ctx.currentTime + 0.08;
+
+          MELODY.forEach((m) => {
+            const freq = NOTE_FREQ[m.n];
+            if (freq) playPianoNote(freq, now + m.t * B, m.d * B, m.v);
+          });
+
+          CHORDS.forEach((c) => {
+            const rollStep = c.roll || 0.028;
+            c.notes.forEach((noteName, idx) => {
+              const freq = NOTE_FREQ[noteName];
+              if (freq) {
+                playPianoNote(freq, now + c.t * B + idx * rollStep, c.d * B, c.v);
+              }
+            });
+          });
+
+          loopTimer = setTimeout(() => {
+            if (running) scheduleSong();
+          }, LOOP_BEATS * B * 1000);
+        }
+
+        return {
+          start() {
+            const resumePromise = ensureContext();
+            if (running) return;
+            running = true;
+            const myId = ++playId;
+            const beginPlayback = () => {
+              if (!running || myId !== playId || !ctx) return;
+              masterGain.gain.cancelScheduledValues(ctx.currentTime);
+              masterGain.gain.setValueAtTime(0.001, ctx.currentTime);
+              masterGain.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 0.2);
+              scheduleSong();
+            };
+            if (ctx && ctx.state === 'running') {
+              beginPlayback();
+            } else {
+              resumePromise.then(beginPlayback).catch(() => {});
+            }
+          },
+          stop() {
+            running = false;
+            const myId = ++playId;
+            clearTimeout(loopTimer);
+            const nodesToStop = activeNodes.slice();
+            activeNodes = [];
+            if (ctx && masterGain) {
+              const t = ctx.currentTime;
+              masterGain.gain.cancelScheduledValues(t);
+              masterGain.gain.linearRampToValueAtTime(0.0001, t + 0.22);
+              setTimeout(() => {
+                if (myId !== playId) return;
+                nodesToStop.forEach((n) => {
+                  try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
+                });
+              }, 260);
+            }
+          },
+        };
+      })();
+
+      function updateMusicButtonUI(playing) {
+        musicToggle.innerHTML = playing
+          ? '<i data-lucide="volume-2" class="w-4 h-4 text-gold animate-pulse"></i><span class="text-xs font-medium tracking-wide text-gold hidden sm:inline">Pausar</span>'
+          : '<i data-lucide="volume-x" class="w-4 h-4 text-ink/80"></i><span class="text-xs font-medium tracking-wide hidden sm:inline">Música</span>';
+        lucide.createIcons();
+      }
+
+      function startBirthdayMusic(showNotification = false) {
+        if (isMusicPlaying) return;
+        if (!ytFailed && ytReady && ytPlayer) {
+          try {
+            ytPlayer.unMute();
+            ytPlayer.setVolume(80);
+            ytPlayer.playVideo();
+            isMusicPlaying = true;
+            updateMusicButtonUI(true);
+            if (showNotification) showToast('Reproduciendo música de cumpleaños', 'music');
+            return;
+          } catch (_) {
+            // Fall through to fallback
+          }
+        }
+        if (!ytFailed && !ytReady) {
+          // YouTube API still loading; remember to play as soon as ready
+          pendingPlayOnReady = true;
+          return;
+        }
+        // Fallback if YouTube is unavailable or offline
+        BirthdayPiano.start();
+        isMusicPlaying = true;
+        updateMusicButtonUI(true);
+        if (showNotification) showToast('Reproduciendo: Feliz Cumpleaños', 'music');
+      }
+
+      function stopBirthdayMusic() {
+        pendingPlayOnReady = false;
+        if (!isMusicPlaying) return;
+        if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+          try { ytPlayer.pauseVideo(); } catch (_) {}
+        }
+        BirthdayPiano.stop();
+        isMusicPlaying = false;
+        updateMusicButtonUI(false);
+      }
+
+      // First-interaction auto-unlock (in case browser blocks autoplay before first tap/click)
+      const autoStartEvents = ['pointerdown', 'touchstart', 'click', 'keydown'];
+      function handleFirstInteraction(e) {
+        if (userManuallyPaused || isMusicPlaying) return;
+        if (e.target && e.target.closest && e.target.closest('#music-toggle')) return;
+        startBirthdayMusic(false);
+      }
+      function removeAutoStartListeners() {
+        autoStartEvents.forEach((evt) => {
+          document.removeEventListener(evt, handleFirstInteraction, true);
+        });
+      }
+      autoStartEvents.forEach((evt) => {
+        document.addEventListener(evt, handleFirstInteraction, { capture: true, passive: true });
+      });
+
+      // Initialize YouTube IFrame Player API
+      function initYouTubePlayer() {
+        if (ytPlayer || typeof YT === 'undefined' || !YT.Player) return;
+        ytPlayer = new YT.Player('yt-music-player', {
+          height: '1',
+          width: '1',
+          videoId: YOUTUBE_VIDEO_ID,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            loop: 1,
+            playlist: YOUTUBE_VIDEO_ID,
+            modestbranding: 1,
+            rel: 0,
+            playsinline: 1,
+          },
+          events: {
+            onReady: (event) => {
+              ytReady = true;
+              if (!userManuallyPaused) {
+                try {
+                  event.target.unMute();
+                  event.target.setVolume(80);
+                  event.target.playVideo();
+                } catch (_) {}
+              }
+              if (pendingPlayOnReady && !userManuallyPaused) {
+                pendingPlayOnReady = false;
+                startBirthdayMusic(false);
+              }
+            },
+            onStateChange: (event) => {
+              if (event.data === YT.PlayerState.PLAYING) {
+                isMusicPlaying = true;
+                updateMusicButtonUI(true);
+                removeAutoStartListeners();
+              } else if (event.data === YT.PlayerState.PAUSED) {
+                isMusicPlaying = false;
+                updateMusicButtonUI(false);
+              } else if (event.data === YT.PlayerState.ENDED && !userManuallyPaused) {
+                event.target.playVideo();
+              }
+            },
+            onError: () => {
+              ytFailed = true;
+              if (!userManuallyPaused && (isMusicPlaying || pendingPlayOnReady)) {
+                isMusicPlaying = false;
+                pendingPlayOnReady = false;
+                startBirthdayMusic(false);
+              }
+            },
+          },
+        });
+      }
+
+      window.onYouTubeIframeAPIReady = initYouTubePlayer;
+      if (window.YT && window.YT.Player) {
+        initYouTubePlayer();
+      } else {
+        const ytScript = document.createElement('script');
+        ytScript.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(ytScript);
+      }
+
+      musicToggle.addEventListener('click', () => {
+        if (!isMusicPlaying) {
+          userManuallyPaused = false;
+          startBirthdayMusic(true);
         } else {
-          bgMusic.pause();
-          isMusicPlaying = false;
-          musicToggle.innerHTML = '<i data-lucide="volume-x" class="w-5 h-5"></i>';
-          lucide.createIcons();
+          userManuallyPaused = true;
+          removeAutoStartListeners();
+          stopBirthdayMusic();
+        }
+      });
+
+      // Start music gently on main CTA or Celebrate button if user hasn't muted it
+      document.getElementById('magnetic-cta').addEventListener('click', () => {
+        if (!isMusicPlaying && !userManuallyPaused) {
+          startBirthdayMusic(true);
         }
       });
 
@@ -1214,6 +1589,9 @@
       }
 
       document.getElementById('celebrate-btn').addEventListener('click', () => {
+        if (!isMusicPlaying && !userManuallyPaused) {
+          startBirthdayMusic(false);
+        }
         const colors = ['#D4AF37', '#F5E6B3', '#FFFFFF'];
         confetti({
           particleCount: 90,
